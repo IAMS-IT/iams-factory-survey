@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>本所工廠委託加工服務滿意度調查表</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      background: linear-gradient(135deg, #eef6ff 0%, #f7faff 45%, #e8f1ff 100%);
+      color: #1e293b;
+      position: relative;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 背景柔和冰川光暈 */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(95px);
+      z-index: 0;
+      animation: float 16s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    .blob-1 { width: 480px; height: 480px; background: rgba(96, 165, 250, 0.38); top: -120px; left: -120px; }
+    .blob-2 { width: 420px; height: 420px; background: rgba(129, 140, 248, 0.28); bottom: -100px; right: -100px; animation-delay: -5s; }
+    .blob-3 { width: 340px; height: 340px; background: rgba(56, 189, 248, 0.28); top: 38%; left: 55%; animation-delay: -10s; }
+
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, 28px) scale(1.08); }
+    }
+
+    /* 清透白霧玻璃主容器 */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.68);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        0 20px 50px -12px rgba(30, 58, 138, 0.12),
+        0 4px 16px -4px rgba(15, 23, 42, 0.04),
+        inset 0 1px 1px rgba(255, 255, 255, 0.95);
+    }
+
+    .glass-inner {
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow: inset 0 1px 2px rgba(148, 163, 184, 0.08);
+    }
+
+    /* 冰川輸入框 */
+    .glass-input {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      color: #0f172a;
+      transition: all 0.22s ease;
+    }
+    .glass-input::placeholder { color: #94a3b8; }
+    .glass-input:focus {
+      outline: none;
+      background: rgba(255, 255, 255, 0.98);
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    /* 評分按鈕冰晶質感 */
+    .score-pill span {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      color: #334155;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+    }
+    .score-pill:hover span {
+      background: rgba(239, 246, 255, 0.95);
+      border-color: #3b82f6;
+      color: #1d4ed8;
+      transform: translateY(-2px);
+    }
+    .score-pill input:checked + span {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      border-color: rgba(255, 255, 255, 0.9);
+      color: #ffffff;
+      transform: translateY(-2px) scale(1.04);
+      box-shadow: 0 6px 16px rgba(30, 58, 138, 0.28);
+    }
+
+    /* 再次委託意願單選 */
+    .intent-pill div {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      color: #334155;
+      transition: all 0.2s ease;
+    }
+    .intent-pill:hover div {
+      background: rgba(239, 246, 255, 0.92);
+      border-color: #3b82f6;
+      color: #1d4ed8;
+    }
+    .intent-pill input:checked + div {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 6px 14px rgba(30, 58, 138, 0.25);
+    }
+  </style>
+</head>
+<body class="py-10 px-4 sm:px-6 flex items-center justify-center">
+  <!-- 背景冰川光暈球 -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+
+  <div class="relative z-10 w-full max-w-3xl">
+    <!-- 主玻璃容器 -->
+    <div class="glass-panel rounded-2xl overflow-hidden">
+      <!-- 頂部進度條 -->
+      <div class="w-full h-1.5 bg-slate-200/60">
+        <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-900 via-blue-600 to-sky-400 transition-all duration-500" style="width: 10%;"></div>
+      </div>
+
+      <!-- 表單主體 -->
+      <form id="surveyForm" class="p-6 sm:p-10 space-y-8">
+        <!-- 標題區（純文字俐落版） -->
+        <div class="border-b border-slate-300/45 pb-6 text-center sm:text-left">
+          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-blue-50/90 border border-blue-200/80 text-blue-900 text-[11px] font-semibold tracking-widest mb-2.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-blue-700"></span>
+            IAMS FACTORY SERVICE SURVEY
+          </div>
+          <h1 class="text-2xl sm:text-[26px] font-bold tracking-tight text-slate-800 leading-snug">
+            本所工廠委託加工服務滿意度調查
+          </h1>
+          <p class="text-[13.5px] text-slate-600 mt-2 leading-relaxed">
+            感謝您委託本所工廠進行零件／元件加工與協作服務。誠摯邀請您撥冗 1 分鐘回饋寶貴意見，協助我們打造更精準高效的協作體驗。
+          </p>
+        </div>
+
+        <!-- 一、基本資訊 -->
+        <section class="space-y-3.5">
+          <h2 class="text-xs font-bold tracking-widest text-blue-800 uppercase">01 / 基本資訊</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">工單編號 <span class="text-rose-500">*</span></label>
+              <input type="text" name="epcNo" id="epcNo" required
+                placeholder="例如：20261218001"
+                class="glass-input w-full px-3.5 py-2.5 rounded-lg text-sm tabular-nums">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">委託單位／學校 <span class="text-rose-500">*</span></label>
+              <input type="text" name="unit" required placeholder="請輸入單位或學校"
+                class="glass-input w-full px-3.5 py-2.5 rounded-lg text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1.5">委託人姓名 <span class="text-slate-400 font-normal">(選填)</span></label>
+              <input type="text" name="name" placeholder="請輸入姓名"
+                class="glass-input w-full px-3.5 py-2.5 rounded-lg text-sm">
+            </div>
+          </div>
+        </section>
+
+        <!-- 二、滿意度評估 -->
+        <section class="space-y-3.5">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-1.5">
+            <h2 class="text-xs font-bold tracking-widest text-blue-800 uppercase">02 / 服務滿意度評估</h2>
+            <span class="text-xs text-slate-500">1 分非常不滿意 ⟶ 5 分非常滿意</span>
+          </div>
+
+          <div id="ratingContainer" class="glass-inner rounded-xl p-5 sm:p-6 divide-y divide-slate-200/75"></div>
+        </section>
+
+        <!-- 三、建議與回饋 -->
+        <section class="space-y-5">
+          <h2 class="text-xs font-bold tracking-widest text-blue-800 uppercase">03 / 建議與回饋</h2>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-2.5">未來若有相關加工需求，您是否願意再次委託本所工廠？ <span class="text-rose-500">*</span></label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <label class="intent-pill cursor-pointer">
+                <input type="radio" name="returnIntent" value="不太願意" required class="sr-only">
+                <div class="text-center py-2.5 px-3 rounded-lg text-sm font-medium">不太願意</div>
+              </label>
+              <label class="intent-pill cursor-pointer">
+                <input type="radio" name="returnIntent" value="尚可／視情況而定" class="sr-only">
+                <div class="text-center py-2.5 px-3 rounded-lg text-sm font-medium">尚可</div>
+              </label>
+              <label class="intent-pill cursor-pointer">
+                <input type="radio" name="returnIntent" value="願意" class="sr-only">
+                <div class="text-center py-2.5 px-3 rounded-lg text-sm font-medium">願意</div>
+              </label>
+              <label class="intent-pill cursor-pointer">
+                <input type="radio" name="returnIntent" value="非常願意" class="sr-only">
+                <div class="text-center py-2.5 px-3 rounded-lg text-sm font-medium">非常願意</div>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-2">其他建議或需要改進之處 <span class="text-slate-400 text-xs font-normal">(選填)</span></label>
+            <textarea name="feedback" rows="3" placeholder="歡迎留下您對本所工廠服務的想法與建議..."
+              class="glass-input w-full px-3.5 py-2.5 rounded-lg text-sm resize-none"></textarea>
+          </div>
+        </section>
+
+        <!-- 送出按鈕 -->
+        <div class="pt-2">
+          <button type="submit" id="submitBtn"
+            class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-900 via-blue-700 to-blue-600 hover:from-indigo-800 hover:via-blue-600 hover:to-sky-500 text-white font-semibold tracking-wider shadow-lg shadow-blue-900/20 hover:shadow-blue-700/30 transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0">
+            送出滿意度調查表
+          </button>
+        </div>
+      </form>
+
+      <!-- 送出成功畫面 -->
+      <div id="successView" class="hidden p-12 text-center space-y-4">
+        <div class="w-[72px] h-[72px] mx-auto rounded-2xl bg-gradient-to-tr from-indigo-900 to-sky-500 flex items-center justify-center text-white text-3xl shadow-lg shadow-blue-900/25">
+          ✓
+        </div>
+        <h2 class="text-2xl font-bold text-slate-800">感謝您的填寫！</h2>
+        <p class="text-slate-600 text-sm max-w-sm mx-auto leading-relaxed">
+          您的寶貴意見已成功送出並紀錄，我們將持續精進服務品質。敬祝 研安／順心！
+        </p>
+      </div>
+    </div>
+
+    <p class="text-center text-xs text-slate-500/80 mt-5 tracking-wide">
+      本表單資料僅供本所工廠內部服務品質改善使用
+    </p>
+  </div>
+
+  <script>
+    // ★ 請將下方網址替換成您的 Google Apps Script 網頁應用程式網址（結尾為 /exec）★
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbyTg3vJ6ZJ2F_txxtLaH8XhgPboUXJZh68dmxttbf6G_7qFBDdPL_ov-6EasvT04L0/exec';
+
+    const questions = [
+      { id: 'q1', title: '需求溝通與理解', desc: '協作人員對委託內容、圖面及規格的理解程度' },
+      { id: 'q2', title: '加工品質與精度', desc: '成品的加工品質、精準度及外觀符合需求之程度' },
+      { id: 'q3', title: '完工時效', desc: '從申請至完工交付的整體處理時間' },
+      { id: 'q4', title: '服務態度與專業度', desc: '協作人員的回覆速度、專業建議與服務態度' },
+      { id: 'q5', title: '流程便利性', desc: '委託申請、進度確認及領取／寄送之流暢度' },
+      { id: 'q6', title: '整體滿意度', desc: '您對本次本所工廠服務的整體評價' }
+    ];
+
+    const container = document.getElementById('ratingContainer');
+    questions.forEach((q, idx) => {
+      const row = document.createElement('div');
+      row.className = 'py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+      row.innerHTML = `
+        <div class="sm:pr-4">
+          <div class="text-sm font-semibold text-slate-800 tracking-wide">
+            <span class="text-blue-700 mr-1 tabular-nums">${idx + 1}.</span>${q.title} <span class="text-rose-500">*</span>
+          </div>
+          <div class="text-xs text-slate-500 mt-0.5">${q.desc}</div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          ${[1, 2, 3, 4, 5].map(score => `
+            <label class="score-pill cursor-pointer">
+              <input type="radio" name="${q.id}" value="${score}" required class="sr-only">
+              <span class="w-10 h-10 flex items-center justify-center rounded-lg text-sm font-semibold select-none tabular-nums">
+                ${score}
+              </span>
+            </label>
+          `).join('')}
+        </div>
+      `;
+      container.appendChild(row);
+    });
+
+    // 自動讀取網址上的工單編號參數 ?no=...
+    const urlParams = new URLSearchParams(window.location.search);
+    const epcNoParam = urlParams.get('no');
+    if (epcNoParam) {
+      const epcInput = document.getElementById('epcNo');
+      epcInput.value = epcNoParam;
+      epcInput.classList.add('text-blue-900', 'font-semibold', 'border-blue-300', 'bg-blue-50/60');
+    }
+
+    // 動態進度條
+    const form = document.getElementById('surveyForm');
+    const progressBar = document.getElementById('progressBar');
+    function updateProgress() {
+      const totalRequired = 9;
+      let filled = 0;
+      if (form.epcNo.value.trim()) filled++;
+      if (form.unit.value.trim()) filled++;
+      ['q1','q2','q3','q4','q5','q6','returnIntent'].forEach(name => {
+        if (form.querySelector(`input[name="${name}"]:checked`)) filled++;
+      });
+      const pct = Math.max(10, Math.round((filled / totalRequired) * 100));
+      progressBar.style.width = pct + '%';
+    }
+    form.addEventListener('input', updateProgress);
+    form.addEventListener('change', updateProgress);
+    updateProgress();
+
+    // 送出處理（透過 fetch POST 到 GAS doPost）
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '資料傳送中，請稍候...';
+
+      const formData = new FormData(e.target);
+      const data = Object.fromEntries(formData.entries());
+
+      fetch(GAS_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(data)
+      })
+      .then(() => {
+        form.classList.add('hidden');
+        progressBar.style.width = '100%';
+        document.getElementById('successView').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      })
+      .catch((err) => {
+        alert('送出失敗，請稍後再試：' + err.message);
+        btn.disabled = false;
+        btn.textContent = '送出滿意度調查表';
+      });
+    });
+  </script>
+</body>
+</html>
