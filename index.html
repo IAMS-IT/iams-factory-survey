@@ -285,28 +285,49 @@
       container.appendChild(row);
     });
 
-    // 自動讀取網址上的參數 ?no=...&CreateDept=...&Applicant=...
+    // 自動讀取網址參數（支援加密的 ?d=... 或原本的明文參數）
     const urlParams = new URLSearchParams(window.location.search);
+    let targetParams = urlParams;
 
-    const epcNoParam = urlParams.get('no');
+    const encodedParam = urlParams.get('d');
+    if (encodedParam) {
+      try {
+        // 還原 URL-Safe Base64 並支援 UTF-8 中文解碼
+        let base64 = encodedParam.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) base64 += '=';
+        const binary = atob(base64);
+        const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+        const decodedStr = new TextDecoder().decode(bytes);
+        targetParams = new URLSearchParams(decodedStr);
+      } catch (e) {
+        console.error('參數解碼失敗', e);
+      }
+    }
+
+    const epcNoParam = targetParams.get('no');
     if (epcNoParam) {
       const epcInput = document.getElementById('epcNo');
       epcInput.value = epcNoParam;
       epcInput.readOnly = true;
     }
 
-    const createDeptParam = urlParams.get('CreateDept');
+    const createDeptParam = targetParams.get('CreateDept');
     if (createDeptParam) {
       const unitInput = document.getElementById('unit');
       unitInput.value = createDeptParam;
       unitInput.readOnly = true;
     }
 
-    const applicantParam = urlParams.get('Applicant');
+    const applicantParam = targetParams.get('Applicant');
     if (applicantParam) {
       const nameInput = document.getElementById('name');
       nameInput.value = applicantParam;
       nameInput.readOnly = true;
+    }
+
+    // 填入資料後，立刻清除瀏覽器網址列上的所有參數（保留乾淨網址）
+    if (window.location.search) {
+      window.history.replaceState({}, document.title, window.location.pathname);
     }
 
     // 動態進度條
