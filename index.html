@@ -141,7 +141,10 @@
 
       <!-- 表單主體 -->
       <form id="surveyForm" class="p-6 sm:p-10 space-y-8">
-        <!-- 標題區（純文字俐落版） -->
+        <!-- 隱藏欄位：存放從網址解碼出來的防偽簽章 sig -->
+        <input type="hidden" name="sig" id="sig">
+
+        <!-- 標題區 -->
         <div class="border-b border-slate-300/45 pb-6 text-center sm:text-left">
           <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-md bg-blue-50/90 border border-blue-200/80 text-blue-900 text-[11px] font-semibold tracking-widest mb-2.5">
             <span class="w-1.5 h-1.5 rounded-full bg-blue-700"></span>
@@ -216,7 +219,7 @@
 
           <div>
             <label class="block text-sm font-medium text-slate-700 mb-2">其他建議或需要改進之處 <span class="text-slate-400 text-xs font-normal">(選填)</span></label>
-            <textarea name="feedback" rows="3" placeholder="歡迎留下您對本所工廠服務的想法與建議..."
+            <textarea name="feedback" rows="3" maxlength="500" placeholder="歡迎留下您對本所工廠服務的想法與建議（最多 500 字）..."
               class="glass-input w-full px-3.5 py-2.5 rounded-lg text-sm resize-none"></textarea>
           </div>
         </section>
@@ -224,7 +227,7 @@
         <!-- 送出按鈕 -->
         <div class="pt-2">
           <button type="submit" id="submitBtn"
-            class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-900 via-blue-700 to-blue-600 hover:from-indigo-800 hover:via-blue-600 hover:to-sky-500 text-white font-semibold tracking-wider shadow-lg shadow-blue-900/20 hover:shadow-blue-700/30 transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0">
+            class="w-full py-3.5 rounded-xl bg-gradient-to-r from-indigo-900 via-blue-700 to-blue-600 hover:from-indigo-800 hover:via-blue-600 hover:to-sky-500 text-white font-semibold tracking-wider shadow-lg shadow-blue-900/20 hover:shadow-blue-700/30 transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed">
             送出滿意度調查表
           </button>
         </div>
@@ -240,6 +243,17 @@
           您的寶貴意見已成功送出並紀錄，我們將持續精進服務品質。敬祝 研安／順心！
         </p>
       </div>
+
+      <!-- 無效連結提醒畫面 -->
+      <div id="invalidView" class="hidden p-12 text-center space-y-4">
+        <div class="w-[72px] h-[72px] mx-auto rounded-2xl bg-gradient-to-tr from-amber-500 to-orange-400 flex items-center justify-center text-white text-3xl font-bold shadow-lg shadow-amber-500/25">
+          !
+        </div>
+        <h2 class="text-2xl font-bold text-slate-800">請由專屬連結進入</h2>
+        <p class="text-slate-600 text-sm max-w-sm mx-auto leading-relaxed">
+          本調查表需綁定加工工單資訊。請從系統寄送的「完工通知信」中點擊專屬連結開啟填寫，謝謝您的配合！
+        </p>
+      </div>
     </div>
 
     <p class="text-center text-xs text-slate-500/80 mt-5 tracking-wide">
@@ -248,51 +262,19 @@
   </div>
 
   <script>
-    // ★ 請將下方網址替換成您的 Google Apps Script 網頁應用程式網址（結尾為 /exec）★
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbyTg3vJ6ZJ2F_txxtLaH8XhgPboUXJZh68dmxttbf6G_7qFBDdPL_ov-6EasvT04L0/exec';
+    // ★ 請確認替換成您的 Google Apps Script 網頁應用程式網址（結尾為 /exec）★
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbw5R28ZCpwcUfggW-y6t4WoDRnL8HqNlP8o7aXPEmwWNiQ-FZa9pNnD--DVeIG4J-yV/exec';
 
-    const questions = [
-      { id: 'q1', title: '需求溝通與理解', desc: '協作人員對委託內容、圖面及規格的理解程度' },
-      { id: 'q2', title: '加工品質與精度', desc: '成品的加工品質、精準度及外觀符合需求之程度' },
-      { id: 'q3', title: '完工時效', desc: '從申請至完工交付的整體處理時間' },
-      { id: 'q4', title: '服務態度與專業度', desc: '協作人員的回覆速度、專業建議與服務態度' },
-      { id: 'q5', title: '流程便利性', desc: '委託申請、進度確認及領取／寄送之流暢度' },
-      { id: 'q6', title: '整體滿意度', desc: '您對本次本所工廠服務的整體評價' }
-    ];
+    const form = document.getElementById('surveyForm');
+    const progressBar = document.getElementById('progressBar');
 
-    const container = document.getElementById('ratingContainer');
-    questions.forEach((q, idx) => {
-      const row = document.createElement('div');
-      row.className = 'py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
-      row.innerHTML = `
-        <div class="sm:pr-4">
-          <div class="text-sm font-semibold text-slate-800 tracking-wide">
-            <span class="text-blue-700 mr-1 tabular-nums">${idx + 1}.</span>${q.title} <span class="text-rose-500">*</span>
-          </div>
-          <div class="text-xs text-slate-500 mt-0.5">${q.desc}</div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          ${[1, 2, 3, 4, 5].map(score => `
-            <label class="score-pill cursor-pointer">
-              <input type="radio" name="${q.id}" value="${score}" required class="sr-only">
-              <span class="w-10 h-10 flex items-center justify-center rounded-lg text-sm font-semibold select-none tabular-nums">
-                ${score}
-              </span>
-            </label>
-          `).join('')}
-        </div>
-      `;
-      container.appendChild(row);
-    });
-
-    // 自動讀取網址參數（支援加密的 ?d=... 或原本的明文參數）
+    // 解析網址參數（支援 Base64 的 ?d=... 或明文參數）
     const urlParams = new URLSearchParams(window.location.search);
     let targetParams = urlParams;
 
     const encodedParam = urlParams.get('d');
     if (encodedParam) {
       try {
-        // 還原 URL-Safe Base64 並支援 UTF-8 中文解碼
         let base64 = encodedParam.replace(/-/g, '+').replace(/_/g, '/');
         while (base64.length % 4) base64 += '=';
         const binary = atob(base64);
@@ -304,78 +286,124 @@
       }
     }
 
-    const epcNoParam = targetParams.get('no');
-    if (epcNoParam) {
-      const epcInput = document.getElementById('epcNo');
-      epcInput.value = epcNoParam;
-      epcInput.readOnly = true;
-    }
+    const epcNoParam = (targetParams.get('no') || '').trim();
+    const createDeptParam = (targetParams.get('CreateDept') || '').trim();
+    const applicantParam = (targetParams.get('Applicant') || '').trim();
+    const sigParam = (targetParams.get('sig') || '').trim();
 
-    const createDeptParam = targetParams.get('CreateDept');
-    if (createDeptParam) {
-      const unitInput = document.getElementById('unit');
-      unitInput.value = createDeptParam;
-      unitInput.readOnly = true;
-    }
-
-    const applicantParam = targetParams.get('Applicant');
-    if (applicantParam) {
-      const nameInput = document.getElementById('name');
-      nameInput.value = applicantParam;
-      nameInput.readOnly = true;
-    }
-
-    // 填入資料後，立刻清除瀏覽器網址列上的所有參數（保留乾淨網址）
+    // 填入資料後，清除瀏覽器網址列上的參數（保留乾淨網址）
     if (window.location.search) {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
 
-    // 動態進度條
-    const form = document.getElementById('surveyForm');
-    const progressBar = document.getElementById('progressBar');
-    function updateProgress() {
-      const totalRequired = 9;
-      let filled = 0;
-      if (form.epcNo.value.trim()) filled++;
-      if (form.unit.value.trim()) filled++;
-      ['q1','q2','q3','q4','q5','q6','returnIntent'].forEach(name => {
-        if (form.querySelector(`input[name="${name}"]:checked`)) filled++;
+    // 檢查是否有帶入工單編號與簽章
+    if (!epcNoParam || !sigParam) {
+      form.classList.add('hidden');
+      progressBar.style.width = '0%';
+      document.getElementById('invalidView').classList.remove('hidden');
+    } else {
+      const epcInput = document.getElementById('epcNo');
+      epcInput.value = epcNoParam;
+      epcInput.readOnly = true;
+
+      if (createDeptParam) {
+        const unitInput = document.getElementById('unit');
+        unitInput.value = createDeptParam;
+        unitInput.readOnly = true;
+      }
+      if (applicantParam) {
+        const nameInput = document.getElementById('name');
+        nameInput.value = applicantParam;
+        nameInput.readOnly = true;
+      }
+      document.getElementById('sig').value = sigParam;
+
+      // 建立滿意度題目
+      const questions = [
+        { id: 'q1', title: '需求溝通與理解', desc: '協作人員對委託內容、圖面及規格的理解程度' },
+        { id: 'q2', title: '加工品質與精度', desc: '成品的加工品質、精準度及外觀符合需求之程度' },
+        { id: 'q3', title: '完工時效', desc: '從申請至完工交付的整體處理時間' },
+        { id: 'q4', title: '服務態度與專業度', desc: '協作人員的回覆速度、專業建議與服務態度' },
+        { id: 'q5', title: '流程便利性', desc: '委託申請、進度確認及領取／寄送之流暢度' },
+        { id: 'q6', title: '整體滿意度', desc: '您對本次本所工廠服務的整體評價' }
+      ];
+
+      const container = document.getElementById('ratingContainer');
+      questions.forEach((q, idx) => {
+        const row = document.createElement('div');
+        row.className = 'py-4 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        row.innerHTML = `
+          <div class="sm:pr-4">
+            <div class="text-sm font-semibold text-slate-800 tracking-wide">
+              <span class="text-blue-700 mr-1 tabular-nums">${idx + 1}.</span>${q.title} <span class="text-rose-500">*</span>
+            </div>
+            <div class="text-xs text-slate-500 mt-0.5">${q.desc}</div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            ${[1, 2, 3, 4, 5].map(score => `
+              <label class="score-pill cursor-pointer">
+                <input type="radio" name="${q.id}" value="${score}" required class="sr-only">
+                <span class="w-10 h-10 flex items-center justify-center rounded-lg text-sm font-semibold select-none tabular-nums">
+                  ${score}
+                </span>
+              </label>
+            `).join('')}
+          </div>
+        `;
+        container.appendChild(row);
       });
-      const pct = Math.max(10, Math.round((filled / totalRequired) * 100));
-      progressBar.style.width = pct + '%';
+
+      // 動態進度條
+      function updateProgress() {
+        const totalRequired = 9;
+        let filled = 0;
+        if (form.epcNo.value.trim()) filled++;
+        if (form.unit.value.trim()) filled++;
+        ['q1','q2','q3','q4','q5','q6','returnIntent'].forEach(name => {
+          if (form.querySelector(`input[name="${name}"]:checked`)) filled++;
+        });
+        const pct = Math.max(10, Math.round((filled / totalRequired) * 100));
+        progressBar.style.width = pct + '%';
+      }
+      form.addEventListener('input', updateProgress);
+      form.addEventListener('change', updateProgress);
+      updateProgress();
+
+      // 送出處理（移除 no-cors 以接收後端真實回應）
+      form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.textContent = '資料傳送中，請稍候...';
+
+        const formData = new FormData(e.target);
+        const data = Object.fromEntries(formData.entries());
+
+        fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(data)
+        })
+        .then(res => res.json())
+        .then(result => {
+          if (result && result.status === 'success') {
+            form.classList.add('hidden');
+            progressBar.style.width = '100%';
+            document.getElementById('successView').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else {
+            alert((result && result.message) ? result.message : '送出失敗，請稍後再試。');
+            btn.disabled = false;
+            btn.textContent = '送出滿意度調查表';
+          }
+        })
+        .catch((err) => {
+          alert('網路連線異常，請稍後再試：' + err.message);
+          btn.disabled = false;
+          btn.textContent = '送出滿意度調查表';
+        });
+      });
     }
-    form.addEventListener('input', updateProgress);
-    form.addEventListener('change', updateProgress);
-    updateProgress();
-
-    // 送出處理（透過 fetch POST 到 GAS doPost）
-    form.addEventListener('submit', function(e) {
-      e.preventDefault();
-      const btn = document.getElementById('submitBtn');
-      btn.disabled = true;
-      btn.textContent = '資料傳送中，請稍候...';
-
-      const formData = new FormData(e.target);
-      const data = Object.fromEntries(formData.entries());
-
-      fetch(GAS_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(data)
-      })
-      .then(() => {
-        form.classList.add('hidden');
-        progressBar.style.width = '100%';
-        document.getElementById('successView').classList.remove('hidden');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      })
-      .catch((err) => {
-        alert('送出失敗，請稍後再試：' + err.message);
-        btn.disabled = false;
-        btn.textContent = '送出滿意度調查表';
-      });
-    });
   </script>
 </body>
 </html>
